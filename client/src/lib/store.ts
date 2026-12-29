@@ -80,7 +80,8 @@ export function notify(text: string, tone: Notice['tone'] = 'info') {
   setTimeout(() => set({ notices: state.notices.filter((x) => x.id !== n.id) }), 3800);
 }
 
-export const socket: Socket<ServerToClient, ClientToServer> = io({ transports: ['websocket', 'polling'] });
+const serverUrl = import.meta.env.VITE_SERVER_URL?.trim().replace(/\/+$/, '') || undefined;
+export const socket: Socket<ServerToClient, ClientToServer> = io(serverUrl, { transports: ['websocket', 'polling'] });
 
 socket.on('connect', () => {
   set({ connected: true });

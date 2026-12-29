@@ -1,10 +1,11 @@
 services:
   - type: web
-    name: bluff
+    name: bluff-server
     runtime: node
     plan: free
+    region: singapore
     branch: main
-    buildCommand: npm install --include=dev && npm run build
+    buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
     envVars:
@@ -14,3 +15,5 @@ services:
         value: 22
       - key: LOG_LEVEL
         value: info
+      - key: CORS_ORIGIN
+        sync: false

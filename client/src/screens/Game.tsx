@@ -12,7 +12,7 @@ import { Hand } from '../components/game/Hand';
 import { RevealOverlay } from '../components/game/RevealOverlay';
 import { LogDrawer } from '../components/game/LogDrawer';
 import { DealLayer, dealtTo, useDealProgress } from '../components/game/DealAnimation';
-import { relPos, useCountdown, useElementSize, useMediaQuery } from '../components/game/hooks';
+import { relPos, useCountdownSeconds, useElementSize, useMediaQuery } from '../components/game/hooks';
 import { TABLE_THEMES, TableBackdrop, TableSurface, ThemeSwatch, useTableTheme, type TableTheme } from '../components/game/tableThemes';
 
 interface Flight { id: number; from: [number, number]; to: [number, number]; count: number; delay: number }
@@ -316,7 +316,7 @@ export function Game({ game }: { game: GameView }) {
                 }`}
               >
                 Challenge
-                <span className="mt-1 flex gap-1" aria-label={`${me.challengesLeft} challenges left`}>
+                <span role="img" className="mt-1 flex gap-1" aria-label={`${me.challengesLeft} challenges left`}>
                   {Array.from({ length: game.settings.challenges }, (_, i) => (
                     <span key={i} className={`h-1.5 w-1.5 rounded-full ${i < me.challengesLeft ? 'bg-[#E8384F] shadow-[0_0_4px_#E8384F]' : 'bg-white/15'}`} />
                   ))}
@@ -442,7 +442,7 @@ function Wordmark({ theme, compact }: { theme: TableTheme; compact: boolean }) {
 }
 
 function TurnPill({ game, you, compact, variant }: { game: GameView; you: number; compact: boolean; variant: TableTheme['pill'] }) {
-  const left = useCountdown(game.deadline);
+  const secs = useCountdownSeconds(game.deadline);
   const mine = game.currentTurn === you && game.phase === 'turn';
   const who = game.currentTurn === null ? '' : mine ? 'YOUR TURN' : `${game.seats[game.currentTurn].name.toUpperCase()}’S TURN`;
   const body = (
@@ -451,7 +451,7 @@ function TurnPill({ game, you, compact, variant }: { game: GameView; you: number
       <div className={`flex items-center justify-center gap-1.5 font-medium leading-tight text-ivory/85 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
         Play {RANK_PLURAL[game.requiredRank]}
         {game.deadline && game.phase === 'turn' && (
-          <span className={`rounded px-1 font-display text-[11px] font-bold leading-[1.35] tabular-nums ${left <= 3 ? 'bg-[#E8384F] text-white' : 'bg-white/10'}`}>{Math.ceil(left)}s</span>
+          <span className={`rounded px-1 font-display text-[11px] font-bold leading-[1.35] tabular-nums ${secs <= 3 ? 'bg-[#E8384F] text-white' : 'bg-white/10'}`}>{secs}s</span>
         )}
       </div>
     </>
@@ -495,11 +495,11 @@ function Pile({ count, w }: { count: number; w: number }) {
 }
 
 function FinalWindow({ game, name }: { game: GameView; name: string }) {
-  const left = useCountdown(game.deadline);
+  const secs = useCountdownSeconds(game.deadline);
   return (
     <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-2xl border border-[#FF8A9A] bg-crimson px-4 py-1.5 text-center shadow-glow-lg">
       <div className="font-display text-xs font-bold uppercase tracking-wider">{name} played their last cards!</div>
-      <div className="text-[11px] text-white/85">Challenge now or they win · {Math.ceil(left)}s</div>
+      <div className="text-[11px] text-white/85">Challenge now or they win · {secs}s</div>
     </motion.div>
   );
 }

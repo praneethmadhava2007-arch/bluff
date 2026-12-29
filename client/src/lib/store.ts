@@ -126,9 +126,26 @@ socket.on('game:state', (game) => {
 });
 socket.on('notice', (n) => notify(n.text, n.tone));
 
+/** Wait briefly for the post-reconnect `hello` handshake so actions tapped mid-reconnect don't fail with "Not connected". */
+function waitForReady(timeoutMs = 3000): Promise<boolean> {
+  if (state.ready) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = () => {
+      if (state.ready) return resolve(true);
+      if (Date.now() - start >= timeoutMs) return resolve(false);
+      setTimeout(check, 50);
+    };
+    check();
+  });
+}
+
 type Events = keyof ClientToServer;
 /** Emit with ack as a promise; surfaces server errors as toasts. */
-export function call(ev: Events, payload?: unknown): Promise<boolean> {
+export async function call(ev: Events, payload?: unknown): Promise<boolean> {
+  if (!state.ready && ev !== 'hello') {
+    await waitForReady();
+  }
   return new Promise((resolve) => {
     const ack = (res: { ok: boolean; error?: string }) => {
       if (!res.ok) notify(res.error ?? 'Something went wrong', 'error');

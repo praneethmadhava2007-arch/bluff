@@ -1,6 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { serverNow } from '../../lib/store';
 
+/** Whole seconds remaining until a server-clock deadline (updates only when the displayed second changes). */
+export function useCountdownSeconds(deadline: number | null): number {
+  const compute = () => (deadline ? Math.max(0, Math.ceil((deadline - serverNow()) / 1000)) : 0);
+  const [secs, setSecs] = useState(compute);
+  useEffect(() => {
+    if (!deadline) {
+      setSecs(0);
+      return;
+    }
+    const tick = () => setSecs(compute());
+    tick();
+    const t = setInterval(tick, 200);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deadline]);
+  return secs;
+}
+
 /** Seconds remaining until a server-clock deadline, refreshed ~10×/s. */
 export function useCountdown(deadline: number | null): number {
   const [now, setNow] = useState(serverNow());

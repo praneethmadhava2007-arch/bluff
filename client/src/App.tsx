@@ -1,12 +1,14 @@
+import { lazy, Suspense } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useApp } from './lib/store';
 import { ConnectionBanner, Spinner, Toasts } from './components/ui';
 import { AppIcon, Wordmark } from './components/Brand';
 import { Landing } from './screens/Landing';
-import { Queue } from './screens/Queue';
-import { Lobby } from './screens/Lobby';
-import { Game } from './screens/Game';
-import { Results } from './screens/Results';
+
+const Queue = lazy(() => import('./screens/Queue').then((m) => ({ default: m.Queue })));
+const Lobby = lazy(() => import('./screens/Lobby').then((m) => ({ default: m.Lobby })));
+const Game = lazy(() => import('./screens/Game').then((m) => ({ default: m.Game })));
+const Results = lazy(() => import('./screens/Results').then((m) => ({ default: m.Results })));
 
 function Splash() {
   return (
@@ -37,11 +39,13 @@ export default function App() {
 
   return (
     <>
-      <AnimatePresence mode="wait">
-        <motion.div key={screen.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-          {screen.node}
-        </motion.div>
-      </AnimatePresence>
+      <Suspense fallback={<Splash />}>
+        <AnimatePresence mode="wait">
+          <motion.div key={screen.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            {screen.node}
+          </motion.div>
+        </AnimatePresence>
+      </Suspense>
       <Toasts />
       <ConnectionBanner />
     </>

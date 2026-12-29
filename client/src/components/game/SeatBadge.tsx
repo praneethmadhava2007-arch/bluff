@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { SeatView } from '@shared/types';
+import { serverNow } from '../../lib/store';
 import { Avatar } from '../Avatar';
-import { useCountdown } from './hooks';
 
 const ONLINE = '#22C55E';
 const OFFLINE = '#EF4444';
@@ -38,19 +39,39 @@ export function ConnectionDot({ online, size = 8 }: { online: boolean; size?: nu
 }
 
 function TimerRing({ size, deadline, total }: { size: number; deadline: number | null; total: number }) {
-  const left = useCountdown(deadline);
+  const circleRef = useRef<SVGCircleElement>(null);
+  const [urgent, setUrgent] = useState(false);
   const r = size / 2 + 5;
   const c = 2 * Math.PI * r;
-  const frac = deadline ? Math.min(1, left / total) : 0;
-  const urgent = left <= 3;
+
+  // Drive the countdown ring smoothly via a single CSS transition (no 10x/s React re-renders).
+  useEffect(() => {
+    const el = circleRef.current;
+    if (!deadline || !el) return;
+    const msLeft = Math.max(0, deadline - serverNow());
+    const frac = Math.min(1, msLeft / (total * 1000));
+    el.style.transition = 'none';
+    el.style.strokeDashoffset = String(c * (1 - frac));
+    // Trigger reflow once per turn so the transition starts from the exact current offset.
+    el.getBoundingClientRect();
+    el.style.transition = `stroke-dashoffset ${msLeft}ms linear`;
+    el.style.strokeDashoffset = String(c);
+
+    setUrgent(msLeft <= 3000);
+    const urgentTimer = msLeft > 3000 ? setTimeout(() => setUrgent(true), msLeft - 3000) : undefined;
+    return () => {
+      if (urgentTimer) clearTimeout(urgentTimer);
+    };
+  }, [deadline, total, c]);
+
   return (
     <svg className="pointer-events-none absolute -rotate-90" width={size + 14} height={size + 14} style={{ left: -7, top: -7 }} aria-hidden>
       <circle cx={size / 2 + 7} cy={size / 2 + 7} r={r} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth={3.5} />
       <circle
+        ref={circleRef}
         cx={size / 2 + 7} cy={size / 2 + 7} r={r} fill="none"
         stroke={urgent ? '#FF5468' : '#F4EDE3'} strokeWidth={3.5} strokeLinecap="round"
-        strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
-        style={{ transition: 'stroke-dashoffset .1s linear' }}
+        strokeDasharray={c} strokeDashoffset={0}
       />
     </svg>
   );
@@ -59,7 +80,7 @@ function TimerRing({ size, deadline, total }: { size: number; deadline: number |
 /** Remaining challenge opportunities shown as hearts (3 by default). */
 export function ChallengeHearts({ left, max, size = 11 }: { left: number; max: number; size?: number }) {
   return (
-    <span className="flex items-center gap-[2px]" aria-label={`${left} of ${max} challenges left`} title={`${left} challenge${left === 1 ? '' : 's'} left`}>
+    <span role="img" className="flex items-center gap-[2px]" aria-label={`${left} of ${max} challenges left`} title={`${left} challenge${left === 1 ? '' : 's'} left`}>
       {Array.from({ length: max }, (_, i) => (
         <svg key={i} viewBox="0 0 24 22" width={size} height={size * 0.92} aria-hidden>
           <path
@@ -67,7 +88,6 @@ export function ChallengeHearts({ left, max, size = 11 }: { left: number; max: n
             fill={i < left ? '#E8384F' : 'rgba(255,255,255,.14)'}
             stroke={i < left ? '#FF8A9A' : 'rgba(255,255,255,.18)'}
             strokeWidth="1.2"
-            style={i < left ? { filter: 'drop-shadow(0 0 2px rgba(232,56,79,.8))' } : undefined}
           />
         </svg>
       ))}
@@ -76,10 +96,10 @@ export function ChallengeHearts({ left, max, size = 11 }: { left: number; max: n
 }
 
 /** Small card icon + count. */
-function CardCount({ n }: { n: number }) {
+function CardCount({ n, onAccent }: { n: number; onAccent?: boolean }) {
   return (
-    <span className="flex items-center gap-0.5 font-display text-[11px] font-bold tabular-nums text-ivory/90">
-      <svg viewBox="0 0 12 16" width="9" height="12" aria-hidden><rect x=".5" y=".5" width="11" height="15" rx="2" fill="#C52E43" stroke="#F4EDE3" strokeOpacity=".8" /></svg>
+    <span className={`flex items-center gap-0.5 font-display text-[11px] font-bold tabular-nums ${onAccent ? 'text-white' : 'text-ivory'}`}>
+      <svg viewBox="0 0 12 16" width="9" height="12" aria-hidden><rect x=".5" y=".5" width="11" height="15" rx="2" fill="#C52E43" stroke="#F4EDE3" strokeOpacity=".85" /></svg>
       {n}
     </span>
   );
@@ -119,8 +139,8 @@ export function SeatBadge({
         }`}
       >
         <ConnectionDot online={online} />
-        <span className={`min-w-0 truncate text-[12px] font-semibold ${isYou ? 'text-[#86EFAC]' : 'text-ivory'}`}>{isYou ? 'You' : seat.name}</span>
-        <CardCount n={seat.cardCount} />
+        <span className={`min-w-0 truncate text-[12px] font-semibold ${isYou ? (isTurn ? 'text-white' : 'text-[#86EFAC]') : 'text-white'}`}>{isYou ? 'You' : seat.name}</span>
+        <CardCount n={seat.cardCount} onAccent={isTurn} />
       </div>
       <div className="mt-1 flex h-3 items-center">
         {seat.forfeited ? (

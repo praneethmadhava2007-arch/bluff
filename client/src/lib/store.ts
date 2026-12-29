@@ -81,7 +81,11 @@ export function notify(text: string, tone: Notice['tone'] = 'info') {
 }
 
 const serverUrl = import.meta.env.VITE_SERVER_URL?.trim().replace(/\/+$/, '') || undefined;
-export const socket: Socket<ServerToClient, ClientToServer> = io(serverUrl, { transports: ['websocket', 'polling'] });
+const socketPath = import.meta.env.VITE_SOCKET_PATH?.trim() || undefined;
+export const socket: Socket<ServerToClient, ClientToServer> = io(serverUrl, {
+  ...(socketPath ? { path: socketPath } : {}),
+  transports: ['websocket'],
+});
 
 socket.on('connect', () => {
   set({ connected: true });

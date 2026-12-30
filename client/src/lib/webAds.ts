@@ -55,6 +55,7 @@ interface GptRewardedSlotClosedEvent {
 }
 interface GptPubAdsService {
   enableSingleRequest(): void;
+  disableInitialLoad(): void;
   collapseEmptyDivs(collapseBeforeAdFetch?: boolean): void;
   addEventListener(name: 'slotRenderEnded', cb: (e: GptSlotRenderEndedEvent) => void): void;
   addEventListener(name: 'rewardedSlotReady', cb: (e: GptRewardedSlotReadyEvent) => void): void;
@@ -169,6 +170,8 @@ export function ensureGptReady(): Promise<GoogleTag | null> {
       gt.cmd.push(() => {
         if (!servicesEnabled) {
           const pubads = gt.pubads();
+          // SPA pattern: prevent display() from firing an extra request before refresh([slot]).
+          pubads.disableInitialLoad();
           pubads.enableSingleRequest();
           pubads.collapseEmptyDivs(true);
           if (!globalListenersAttached) {

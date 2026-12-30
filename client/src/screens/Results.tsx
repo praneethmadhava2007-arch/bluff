@@ -192,7 +192,7 @@ export function Results({ game }: { game: GameView }) {
               {watchingAd
                 ? 'Loading reward video…'
                 : rewardReady
-                  ? `Watch Ad for +${BONUS_GOLD_PER_REWARD} Gold`
+                  ? `Watch Ad & Earn +${BONUS_GOLD_PER_REWARD} Gold`
                   : 'Reward Ad loading…'}
             </Button>
           )}
@@ -214,7 +214,7 @@ export function Results({ game }: { game: GameView }) {
               onClick={watchWebRewarded}
               disabled={watchingAd}
             >
-              {watchingAd ? 'Loading rewarded ad…' : `Watch an Ad and Earn +${WEB_BONUS_GOLD} Gold`}
+              {watchingAd ? 'Loading rewarded ad…' : `Watch Ad & Earn +${WEB_BONUS_GOLD} Gold`}
             </Button>
           )}
           <p className="text-[11px] text-ivory/45">Optional. Gold is awarded only after completing the ad and saved for this player.</p>

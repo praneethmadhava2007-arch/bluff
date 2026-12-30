@@ -84,7 +84,7 @@ const serverUrl = import.meta.env.VITE_SERVER_URL?.trim().replace(/\/+$/, '') ||
 const socketPath = import.meta.env.VITE_SOCKET_PATH?.trim() || undefined;
 export const socket: Socket<ServerToClient, ClientToServer> = io(serverUrl, {
   ...(socketPath ? { path: socketPath } : {}),
-  transports: ['websocket'],
+  transports: ['websocket', 'polling'],
 });
 
 socket.on('connect', () => {

@@ -5,6 +5,7 @@ import { call, notify, useSticky } from '../lib/store';
 import { Avatar } from '../components/Avatar';
 import { Button, Panel } from '../components/ui';
 import { HowToPlay } from '../components/HowToPlay';
+import { WebBannerAd } from '../components/WebBannerAd';
 
 function Chips({ options, value, onPick, disabled, suffix = '' }: { options: number[]; value: number; onPick: (n: number) => void; disabled: boolean; suffix?: string }) {
   return (
@@ -43,7 +44,7 @@ export function Lobby() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col px-5 pb-8 pt-5">
+    <div className="mx-auto flex min-h-[calc(100dvh-var(--ad-banner-h,0px))] max-w-xl flex-col px-5 pb-8 pt-5">
       <header className="flex items-center justify-between">
         <button onClick={() => call('room:leave')} className="rounded-lg px-2 py-1 text-ivory/70 hover:text-ivory">‹ Leave</button>
         <h1 className="font-display text-lg font-bold">Friendly Room</h1>
@@ -124,6 +125,7 @@ export function Lobby() {
           {lobby.seats.length < 4 ? `Share the code — ${4 - lobby.seats.length} more needed.` : 'Waiting for everyone to be ready…'}
         </p>
       )}
+      <WebBannerAd placement="lobby" className="mt-4" />
       <HowToPlay open={rules} onClose={() => setRules(false)} />
     </div>
   );

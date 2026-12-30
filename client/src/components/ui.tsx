@@ -55,7 +55,10 @@ export function ConnectionBanner() {
   const connected = useApp((s) => s.connected);
   if (connected) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[90] flex items-center justify-center gap-2 bg-crimson py-2 text-sm font-semibold text-white">
+    <div
+      className="fixed inset-x-0 z-[90] flex items-center justify-center gap-2 bg-crimson py-2 text-sm font-semibold text-white"
+      style={{ bottom: 'var(--ad-banner-h, 0px)' }}
+    >
       <span className="h-2 w-2 animate-ping rounded-full bg-white" /> Reconnecting to BLUFF…
     </div>
   );

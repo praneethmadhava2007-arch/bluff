@@ -3,6 +3,7 @@ import { JesterHat, Wordmark } from '../components/Brand';
 import { HowToPlay } from '../components/HowToPlay';
 import { AppPanel } from '../components/landing/AppPanel';
 import { OnlinePanel } from '../components/landing/OnlinePanel';
+import { WebBannerAd } from '../components/WebBannerAd';
 
 /** Public landing page: BLUFF App promo + BLUFF Online guest entry. */
 export function Landing() {
@@ -15,7 +16,7 @@ export function Landing() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--ad-banner-h,0px))] flex-col">
       <a href="#play" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-crimson focus:px-3 focus:py-2">
         Skip to play
       </a>
@@ -46,6 +47,8 @@ export function Landing() {
           </div>
         </div>
       </main>
+
+      <WebBannerAd placement="landing" className="mx-auto max-w-7xl px-4 pb-2" />
 
       <footer className="border-t border-white/5">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-ivory/45 sm:flex-row sm:px-6">

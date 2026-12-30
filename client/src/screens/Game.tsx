@@ -7,6 +7,7 @@ import { CardBack } from '../components/PlayingCard';
 import { JesterHat } from '../components/Brand';
 import { Modal } from '../components/ui';
 import { HowToPlay } from '../components/HowToPlay';
+import { WebBannerAd } from '../components/WebBannerAd';
 import { SeatBadge } from '../components/game/SeatBadge';
 import { Hand } from '../components/game/Hand';
 import { RevealOverlay } from '../components/game/RevealOverlay';
@@ -199,7 +200,7 @@ export function Game({ game }: { game: GameView }) {
   const lastLog = game.log[game.log.length - 1];
 
   return (
-    <div className={`relative flex h-[100dvh] flex-col overflow-hidden ${theme.bg}`}>
+    <div className={`relative flex flex-col overflow-hidden ${theme.bg}`} style={{ height: 'calc(100dvh - var(--ad-banner-h, 0px))' }}>
       <TableBackdrop theme={theme} />
       {/* header */}
       <header className="relative flex shrink-0 items-center justify-between px-3 py-2 sm:px-5" style={{ paddingTop: 'max(env(safe-area-inset-top), 8px)' }}>
@@ -348,6 +349,8 @@ export function Game({ game }: { game: GameView }) {
           <div className="mt-3 text-xs text-ivory/40">Shortcuts: <kbd>Enter</kbd> discard · <kbd>B</kbd> challenge</div>
         </aside>
       </div>
+
+      <WebBannerAd placement="game" />
 
       <Modal open={confirmExit} onClose={() => setConfirmExit(false)} title="Leave match?">
         <p className="text-ivory/75">

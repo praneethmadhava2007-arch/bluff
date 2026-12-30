@@ -7,7 +7,7 @@ import { CardBack } from '../components/PlayingCard';
 export function Queue() {
   const q = useSticky((s) => s.queue);
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col items-center justify-center gap-8 px-6 text-center">
+    <div className="mx-auto flex min-h-[calc(100dvh-var(--ad-banner-h,0px))] max-w-md flex-col items-center justify-center gap-8 px-6 text-center">
       <div className="relative h-40 w-56">
         {[0, 1, 2, 3].map((i) => (
           <motion.div

@@ -1,9 +1,28 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { GameView } from '@shared/types';
 import { MODE_LABEL } from '@shared/rules';
-import { call } from '../lib/store';
+import { call, notify, useApp } from '../lib/store';
+import {
+  BONUS_GOLD_PER_REWARD,
+  getBonusGold,
+  isMatchRewardClaimed,
+  isNativeAdsAvailable,
+  maybeShowInterstitialOnMatchExit,
+  showRewardedForMatch,
+  subscribeRewardedReady,
+} from '../lib/admob';
+import {
+  WEB_BONUS_GOLD,
+  getWebBonusGold,
+  isWebMatchRewardClaimed,
+  maybeShowWebInterstitialOnMatchExit,
+  showWebRewardedForMatch,
+  webAdConfig,
+} from '../lib/webAds';
 import { Avatar } from '../components/Avatar';
 import { Button, Panel } from '../components/ui';
+import { WebBannerAd } from '../components/WebBannerAd';
 
 const ORD = ['', '1st', '2nd', '3rd', '4th'];
 
@@ -22,18 +41,90 @@ export function Results({ game }: { game: GameView }) {
   const mine = r.rows.find((x) => x.seat === game.you)!;
   const won = mine.position === 1;
   const mode = game.settings.mode;
+  const playerId = useApp((s) => s.playerId);
+  const nativeAds = isNativeAdsAvailable();
+  const webRewardConfigured = !nativeAds && webAdConfig.hasRewarded();
+  const matchKey = `${game.roomCode ?? mode}-${game.turnNumber}-${r.rows.map((x) => `${x.seat}:${x.handValue}`).join(',')}`;
+
+  const [rewardReady, setRewardReady] = useState(false);
+  const [rewardClaimed, setRewardClaimed] = useState(() =>
+    nativeAds ? isMatchRewardClaimed(matchKey) : isWebMatchRewardClaimed(playerId, matchKey),
+  );
+  const [bonusGold, setBonusGold] = useState(() =>
+    nativeAds ? getBonusGold() : getWebBonusGold(playerId),
+  );
+  const [watchingAd, setWatchingAd] = useState(false);
+  const [navigating, setNavigating] = useState(false);
+
+  useEffect(() => {
+    if (!nativeAds) return;
+    return subscribeRewardedReady(setRewardReady);
+  }, [nativeAds]);
+
+  const watchNativeRewarded = async () => {
+    if (watchingAd || rewardClaimed) return;
+    setWatchingAd(true);
+    const res = await showRewardedForMatch(matchKey);
+    setWatchingAd(false);
+    setBonusGold(res.totalGold);
+    if (res.granted) {
+      setRewardClaimed(true);
+      notify(`+${res.amount} Bonus Gold earned! Total: ${res.totalGold} G`);
+    } else if (res.reason === 'already_claimed') {
+      setRewardClaimed(true);
+      notify('Reward already claimed for this match');
+    } else if (res.reason === 'unavailable') {
+      notify('No reward video available right now — try again shortly', 'error');
+    } else {
+      notify('Watch the full video to earn your bonus reward');
+    }
+  };
+
+  const watchWebRewarded = async () => {
+    if (watchingAd || rewardClaimed) return;
+    setWatchingAd(true);
+    const res = await showWebRewardedForMatch(playerId, matchKey);
+    setWatchingAd(false);
+    setBonusGold(res.totalGold);
+    if (res.granted) {
+      setRewardClaimed(true);
+      notify(`+${res.amount} Gold earned! Bonus wallet: ${res.totalGold} G`);
+    } else if (res.reason === 'already_claimed') {
+      setRewardClaimed(true);
+      notify('Reward already claimed for this match');
+    } else if (res.reason === 'closed_early') {
+      notify('Ad closed before completion — no gold awarded');
+    } else if (res.reason === 'unsupported') {
+      notify('Rewarded web ads are not supported in this browser/viewport', 'error');
+    } else if (res.reason === 'unavailable' || res.reason === 'not_configured') {
+      notify('No rewarded ad available right now — please try again later', 'error');
+    }
+  };
+
+  const handleInterstitial = async () => {
+    if (nativeAds) await maybeShowInterstitialOnMatchExit();
+    else await maybeShowWebInterstitialOnMatchExit();
+  };
 
   const playAgain = async () => {
+    if (navigating) return;
+    setNavigating(true);
+    await handleInterstitial();
     await call('game:dismiss');
     if (mode !== 'friendly') await call('queue:join', { mode });
+    setNavigating(false);
   };
   const home = async () => {
+    if (navigating) return;
+    setNavigating(true);
+    await handleInterstitial();
     await call('game:dismiss');
     if (mode === 'friendly') await call('room:leave');
+    setNavigating(false);
   };
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-lg flex-col px-5 pb-8 pt-8 sm:min-h-0 sm:pt-16">
+    <div className="mx-auto flex min-h-[calc(100dvh-var(--ad-banner-h,0px))] max-w-lg flex-col px-5 pb-8 pt-8 sm:min-h-0 sm:pt-16">
       <div className="text-center">
         <div className="font-display text-xs font-bold uppercase tracking-[0.3em] text-ivory/50">{MODE_LABEL[mode]} · Match result</div>
         <motion.div initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 12 }} className="mt-5 flex flex-col items-center">
@@ -84,10 +175,57 @@ export function Results({ game }: { game: GameView }) {
       {mode === 'friendly' && <p className="mt-3 text-center text-xs text-ivory/45">Friendly matches don’t award Gold, XP or rating.</p>}
       {mode === 'ranked' && <p className="mt-3 text-center text-xs text-ivory/45">Glicko-2 rating updates need the account backend and aren’t in this build.</p>}
 
-      <div className="mt-auto space-y-3 pt-8 sm:mt-10">
-        <Button className="w-full" onClick={playAgain}>{mode === 'friendly' ? 'Back to room' : 'Play again'}</Button>
-        <Button variant="outline" className="w-full" onClick={home}>Back to home</Button>
+      {nativeAds && (
+        <Panel className="mt-4 flex flex-col items-center gap-2 p-4 text-center">
+          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
+            Bonus Gold Wallet · {bonusGold} G
+          </div>
+          {rewardClaimed ? (
+            <p className="text-sm font-medium text-emerald-300">+{BONUS_GOLD_PER_REWARD} Bonus Gold claimed for this match!</p>
+          ) : (
+            <Button
+              variant="muted"
+              className="w-full border border-amber-400/40 text-amber-200 hover:bg-amber-400/15"
+              onClick={watchNativeRewarded}
+              disabled={watchingAd || !rewardReady}
+            >
+              {watchingAd
+                ? 'Loading reward video…'
+                : rewardReady
+                  ? `Watch Ad for +${BONUS_GOLD_PER_REWARD} Gold`
+                  : 'Reward Ad loading…'}
+            </Button>
+          )}
+          <p className="text-[11px] text-ivory/45">Optional. Saved locally on this device after completing the video.</p>
+        </Panel>
+      )}
+
+      {webRewardConfigured && (
+        <Panel className="mt-4 flex flex-col items-center gap-2 p-4 text-center">
+          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
+            Bonus Gold Wallet · {bonusGold} G
+          </div>
+          {rewardClaimed ? (
+            <p className="text-sm font-medium text-emerald-300">+{WEB_BONUS_GOLD} Gold claimed for this match!</p>
+          ) : (
+            <Button
+              variant="muted"
+              className="w-full border border-amber-400/40 text-amber-200 hover:bg-amber-400/15"
+              onClick={watchWebRewarded}
+              disabled={watchingAd}
+            >
+              {watchingAd ? 'Loading rewarded ad…' : `Watch an Ad and Earn +${WEB_BONUS_GOLD} Gold`}
+            </Button>
+          )}
+          <p className="text-[11px] text-ivory/45">Optional. Gold is awarded only after completing the ad and saved for this player.</p>
+        </Panel>
+      )}
+
+      <div className="mt-auto space-y-3 pt-6 sm:mt-8">
+        <Button className="w-full" disabled={navigating || watchingAd} onClick={playAgain}>{mode === 'friendly' ? 'Back to room' : 'Play again'}</Button>
+        <Button variant="outline" className="w-full" disabled={navigating || watchingAd} onClick={home}>Back to home</Button>
       </div>
+      <WebBannerAd placement="results" className="mt-5" />
     </div>
   );
 }

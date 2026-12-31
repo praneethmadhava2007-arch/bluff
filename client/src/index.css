@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-obsidian font-body text-ivory antialiased;
+  background:
+    radial-gradient(1200px 600px at 0% 0%, rgba(197, 46, 67, 0.22), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(197, 46, 67, 0.18), transparent 60%),
+    #171719;
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+.wordmark {
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  transform: skewX(-10deg);
+}
+
+/* Vertical crimson table (Brand Kit: Table & Environment Style) */
+.table-felt {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.07), transparent 55%),
+    radial-gradient(ellipse at 50% 50%, #9e1f33 0%, #6e1424 55%, #3d0b15 100%);
+  border: 3px solid #29272b;
+  box-shadow:
+    0 0 0 2px rgba(224, 74, 95, 0.75),
+    0 0 36px rgba(197, 46, 67, 0.5),
+    inset 0 0 0 10px rgba(0, 0, 0, 0.18),
+    inset 0 0 0 11px rgba(244, 237, 227, 0.08),
+    inset 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+
+.card-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 7px),
+    linear-gradient(150deg, #e04a5f, #c52e43 45%, #86192d);
+  border: 1.5px solid rgba(244, 237, 227, 0.85);
+}
+
+.challenge-ready {
+  animation: pulse-glow 1.1s ease-in-out infinite;
+  background: rgba(197, 46, 67, 0.25);
+}
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(224, 74, 95, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(224, 74, 95, 0), 0 0 24px rgba(197, 46, 67, 0.7);
+  }
+}
+
+kbd {
+  @apply rounded border border-ivory/20 bg-white/5 px-1 font-body text-[11px];
+}
